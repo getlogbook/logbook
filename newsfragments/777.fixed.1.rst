@@ -1,0 +1,1 @@
+:class:`~logbook.queues.ThreadedWrapperHandler` no longer loops forever when the wrapped handler's library logs for each record it sends.

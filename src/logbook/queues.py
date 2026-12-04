@@ -764,11 +764,11 @@ class TWHThreadController:
             try:
                 if command is self.Command.emit:
                     (record,) = data
-                    self.wrapper_handler.handler.emit(record)
+                    self.wrapper_handler.handler.handle(record)
                 elif command is self.Command.emit_batch:
                     records, reason = data
                     record = records[-1]
-                    self.wrapper_handler.handler.emit_batch(records, reason)
+                    self.wrapper_handler.handler._handle_batch(records, reason)
             except Exception:
                 self.wrapper_handler.handler.handle_error(record, sys.exc_info())
 
@@ -803,6 +803,14 @@ class ThreadedWrapperHandler(WrapperHandler):
         self.handler.close()
 
     def emit(self, record):
+        if threading.current_thread() is self.controller._thread:
+            # Avoid queueing records logged on the worker thread (e.g. by a
+            # library the wrapped handler uses): a library that logs per record
+            # would refill the queue forever. Dispatching directly uses the
+            # wrapped handler's re-entry guard, which bounds the loop and calls
+            # pull_information() if the record is held.
+            self.handler.handle(record)
+            return
         record.pull_information()
         item = (TWHThreadController.Command.emit, record)
         try:

@@ -289,6 +289,29 @@ class Handler(ContextObject, metaclass=_HandlerType):
                 self._emit_held(held)
         return True
 
+    def _handle_batch(self, records, reason):
+        """Emit a batch with the same re-entry guard as handle().
+
+        Assumes the handler is not already emitting on this thread (only
+        called by ThreadedWrapperHandler's worker between records). Errors are
+        reported against the last record, which is the one that triggers an
+        escalation.
+        """
+        key = id(self)
+        holding, _ = _emitting_handlers.by_state
+        held = holding[key] = []
+        try:
+            self.emit_batch(records, reason)
+        except Exception:
+            self.handle_error(records[-1], sys.exc_info())
+        except BaseException:
+            held.clear()
+            raise
+        finally:
+            del holding[key]
+            if held:
+                self._emit_held(held)
+
     def _hold(self, held, record):
         # Pull information eagerly: the logger closes the record once its
         # handlers return, before the held record is emitted.
