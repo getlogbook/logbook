@@ -165,10 +165,40 @@ def test_record_logged_during_failed_emit_is_emitted():
     assert [record.message for record in handler.records] == ["retrying one"]
 
 
-def run_fork_scenario(scenario, mode):
-    script = Path(__file__).with_name("fork_locks.py")
+MULTIPROCESSING_QUEUE_LOGGING = """
+import logging
+import multiprocessing
+
+import logbook
+from logbook.compat import redirected_logging
+from logbook.queues import MultiProcessingHandler
+
+multiprocessing_logger = multiprocessing.get_logger()
+multiprocessing_logger.setLevel(logging.DEBUG)
+multiprocessing_logger.propagate = True
+queue = multiprocessing.Queue(-1)
+handler = MultiProcessingHandler(queue)
+with redirected_logging(), handler.applicationbound():
+    logbook.Logger("app").warning("one")
+while queue.get(timeout=10)["msg"] != "one":
+    pass
+"""
+
+
+def test_multi_processing_handler_logged_by_queue():
+    """On the first put(), multiprocessing.Queue logs from the putting
+    thread (holding the queue lock) and from the new feeder thread (which
+    needs that lock to put its own record). If RedirectLoggingHandler held a
+    lock, the two threads could acquire the locks in opposite orders and
+    deadlock. Runs in a subprocess because a deadlock also hangs interpreter
+    exit.
+    """
+    run_python("-c", MULTIPROCESSING_QUEUE_LOGGING)
+
+
+def run_python(*args):
     with subprocess.Popen(
-        [sys.executable, str(script), scenario, mode],
+        [sys.executable, *args],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -177,9 +207,18 @@ def run_fork_scenario(scenario, mode):
         try:
             output = process.communicate(timeout=30)[0]
         except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
+            if sys.platform == "win32":
+                process.kill()
+            else:
+                # Also kills the processes it started, such as
+                # multiprocessing's resource tracker.
+                os.killpg(process.pid, signal.SIGKILL)
             output = process.communicate()[0]
     assert process.returncode == 0, output
+
+
+def run_fork_scenario(scenario, mode):
+    run_python(str(Path(__file__).with_name("fork_locks.py")), scenario, mode)
 
 
 requires_fork = pytest.mark.skipif(not hasattr(os, "fork"), reason="requires os.fork")

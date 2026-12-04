@@ -3,6 +3,7 @@ import logging
 import logging.handlers
 import pickle
 import sys
+import threading
 import warnings
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -169,6 +170,25 @@ def test_redirect_convert_time_override_sets_time():
         Custom().handle(source)
     [record] = handler.records
     assert record.time == datetime(2003, 2, 1)
+
+
+def test_redirect_subclass_converts_under_lock():
+    held = []
+
+    class Custom(logbook.compat.RedirectLoggingHandler):
+        def convert_time(self, timestamp):
+            held.append(self.lock.locked())
+            return super().convert_time(timestamp)
+
+    handler = Custom()
+    # threading.RLock has no locked() before Python 3.14.
+    handler.lock = threading.Lock()
+    source = logging.LogRecord(
+        "source", logging.WARNING, __file__, 1, "event", (), None
+    )
+    with logbook.TestHandler():
+        handler.handle(source)
+    assert held == [True]
 
 
 @pytest.mark.parametrize("stacklevel", [1, 2])

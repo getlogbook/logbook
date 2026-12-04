@@ -1,0 +1,1 @@
+:class:`~logbook.queues.MultiProcessingHandler` no longer deadlocks when :mod:`multiprocessing`'s own log records are redirected to it.
