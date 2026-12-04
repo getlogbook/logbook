@@ -198,6 +198,55 @@ def test_threaded_wrapper_handler_emit_batched():
     assert test_handler.has_error("More testing")
 
 
+def test_threaded_wrapper_handler_record_logged_by_worker():
+    from logbook.queues import ThreadedWrapperHandler
+
+    library_logger = logbook.Logger("library")
+
+    class LibraryHandler(logbook.TestHandler):
+        def emit(self, record):
+            library_logger.info("sent {}", record.message)
+            super().emit(record)
+
+    test_handler = LibraryHandler()
+    handler = ThreadedWrapperHandler(test_handler)
+    with handler.applicationbound():
+        logbook.Logger("app").warning("one")
+        # Close inside the with-block so the wrapper stays bound while the
+        # worker drains the queue.
+        handler.close()
+    assert [record.message for record in test_handler.records] == ["one", "sent one"]
+
+
+def test_threaded_wrapper_handler_record_logged_by_worker_during_batch():
+    from logbook.queues import ThreadedWrapperHandler
+
+    library_logger = logbook.Logger("library")
+
+    class LibraryHandler(logbook.TestHandler):
+        def emit(self, record):
+            library_logger.info("sent {}", record.message)
+            super().emit(record)
+
+    test_handler = LibraryHandler()
+    handler = ThreadedWrapperHandler(test_handler)
+    with handler.applicationbound():
+        handler.emit_batch(
+            [
+                logbook.LogRecord("app", logbook.WARNING, "one"),
+                logbook.LogRecord("app", logbook.ERROR, "two"),
+            ],
+            "group",
+        )
+        handler.close()
+    assert [record.message for record in test_handler.records] == [
+        "one",
+        "two",
+        "sent one",
+        "sent two",
+    ]
+
+
 def test_threaded_wrapper_handler_start_twice():
     from logbook.queues import ThreadedWrapperHandler
 

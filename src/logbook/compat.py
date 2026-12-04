@@ -85,6 +85,24 @@ class RedirectLoggingHandler(logging.Handler):
     def __init__(self):
         logging.Handler.__init__(self)
 
+    def handle(self, record):
+        if type(self) is not RedirectLoggingHandler:
+            return super().handle(record)
+
+        # This method mirrors logging.Handler.handle() without acquiring self.lock.
+        #
+        # Holding self.lock around emit() can deadlock with libraries that log
+        # from multiple threads under their own locks, such as
+        # multiprocessing.Queue
+        #
+        # Ignoring the lock is safe because our emit() only calls into Logbook
+        rv = self.filter(record)
+        if isinstance(rv, logging.LogRecord):
+            record = rv
+        if rv:
+            self.emit(record)
+        return rv
+
     def convert_level(self, level):
         """Converts a logging level into a logbook level."""
         if level >= logging.CRITICAL:
