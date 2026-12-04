@@ -1,0 +1,1 @@
+Handlers no longer deadlock or recurse when a library they use logs while emitting a record, for example under :func:`~logbook.compat.redirect_logging`. Re-entrant records are emitted afterwards, and deeper re-entry is dropped with a notice on ``stderr`` to prevent infinite loops.

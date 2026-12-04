@@ -19,6 +19,7 @@ import re
 import socket
 import ssl
 import sys
+import threading
 import traceback
 import warnings
 from collections import deque
@@ -114,6 +115,32 @@ def create_syshandler(application_name, level=NOTSET):
     return SyslogHandler(application_name, level=level)
 
 
+class _EmittingHandlers(threading.local):
+    """Per-thread re-entry state for handlers currently emitting.
+
+    Each active handler is in one of two states:
+
+    - holding: emitting a normal record; re-entrant records are buffered and
+      emitted afterwards.
+    - dropping: emitting buffered records; further re-entrant records are
+      dropped.
+
+    Allowing one level of buffering preserves one-off library logs (such as
+    connection or failure messages) while bounding libraries that log on
+    every call (such as SQL or HTTP request logging).
+    """
+
+    def __init__(self):
+        holding = {}  # id(handler) -> records held while it emits
+        dropping = set()
+        # Pack both containers into one attribute so handle() does a single
+        # thread-local lookup (~30 ns each).
+        self.by_state = (holding, dropping)
+
+
+_emitting_handlers = _EmittingHandlers()
+
+
 class _HandlerType(type):
     """The metaclass of handlers injects a destructor if the class has an
     overridden close method.  This makes it possible that the default
@@ -185,6 +212,8 @@ class Handler(ContextObject, metaclass=_HandlerType):
     #: flag is set for the :class:`NullHandler` for instance.
     blackhole = False
 
+    _drop_reported = False
+
     def __init__(self, level=NOTSET, filter=None, bubble=False):
         #: the level for the handler.  Defaults to `NOTSET` which
         #: consumes all entries.
@@ -224,20 +253,87 @@ class Handler(ContextObject, metaclass=_HandlerType):
     def handle(self, record):
         """Emits the record and falls back.  It tries to :meth:`emit` the
         record and if that fails, it will call into :meth:`handle_error` with
-        the record and traceback.  This function itself will always emit
-        when called, even if the logger level is higher than the record's
-        level.
+        the record and traceback.  This function itself doesn't check the
+        level, so it emits the record even if the logger level is higher than
+        the record's level.
 
         If this method returns `False` it signals to the calling function that
         no recording took place in which case it will automatically bubble.
         This should not be used to signal error situations.  The default
         implementation always returns `True`.
+
+        Re-entrant records on the same thread are deferred until the current
+        :meth:`emit` finishes, rather than recursing; deeper re-entry is
+        dropped to prevent infinite loops.
         """
+        key = id(self)
+        holding, dropping = _emitting_handlers.by_state
+        if key in holding:
+            self._hold(holding[key], record)
+            return True
+        if key in dropping:
+            self._drop(record)
+            return True
+        held = holding[key] = []
         try:
             self.emit(record)
         except Exception:
             self.handle_error(record, sys.exc_info())
+        except BaseException:
+            # Let interrupts stop the handler instead of emitting held records.
+            held.clear()
+            raise
+        finally:
+            del holding[key]
+            if held:
+                self._emit_held(held)
         return True
+
+    def _hold(self, held, record):
+        # Pull information eagerly: the logger closes the record once its
+        # handlers return, before the held record is emitted.
+        try:
+            record.pull_information()
+        except Exception:
+            self.handle_error(record, sys.exc_info())
+        else:
+            held.append(record)
+
+    def _emit_held(self, held):
+        _, dropping = _emitting_handlers.by_state
+        key = id(self)
+        dropping.add(key)
+        try:
+            for record in held:
+                try:
+                    self.emit(record)
+                except Exception:
+                    self.handle_error(record, sys.exc_info())
+        finally:
+            dropping.remove(key)
+
+    def _drop(self, record):
+        if self._drop_reported:
+            return
+        # Print even under errors="raise": dropping isn't an emit failure, and
+        # raising would interrupt the library mid-operation.
+        if Flags.get_flag("errors", "print") == "silent":
+            return
+        # Bypass WrapperHandler.__setattr__, which would set this on the
+        # wrapped handler instead of on self.
+        object.__setattr__(self, "_drop_reported", True)
+        if not sys.stderr:
+            return
+        try:
+            sys.stderr.write(
+                f"Logbook: {type(self).__name__} dropped a record from channel "
+                f"{record.channel!r} logged while emitting, to prevent an "
+                f"infinite loop. Exclude that channel from this handler (for "
+                f"example with a filter). Further drops by this handler will "
+                f"not be reported.\n"
+            )
+        except OSError:
+            pass
 
     def emit(self, record):
         """Emit the specified logging record.  This should take the
