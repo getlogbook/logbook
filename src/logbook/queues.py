@@ -590,19 +590,6 @@ class ZeroMQSubscriber(SubscriberBase):
         return LogRecord.from_dict(json.loads(rv))
 
 
-def _fix_261_mplog():
-    """necessary for older python's to disable a broken monkeypatch
-    in the logging module.  See multiprocessing/util.py for the
-    hasattr() check.  At least in Python 2.6.1 the multiprocessing
-    module is not imported by logging and as such the test in
-    the util fails.
-    """
-    import logging
-    import multiprocessing
-
-    logging.multiprocessing = multiprocessing
-
-
 class MultiProcessingHandler(Handler):
     """Implements a handler that dispatches over a queue to a different
     process.  It is connected to a subscriber with a
@@ -619,7 +606,6 @@ class MultiProcessingHandler(Handler):
     def __init__(self, queue, level=NOTSET, filter=None, bubble=False):
         Handler.__init__(self, level, filter, bubble)
         self.queue = queue
-        _fix_261_mplog()
 
     def emit(self, record):
         self.queue.put_nowait(record.to_dict(json_safe=True))
@@ -671,7 +657,6 @@ class MultiProcessingSubscriber(SubscriberBase):
 
             queue = Queue(-1)
         self.queue = queue
-        _fix_261_mplog()
 
     def recv(self, timeout=None):
         if timeout is None:
