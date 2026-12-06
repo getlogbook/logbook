@@ -1,0 +1,1 @@
+Creating a :class:`~logbook.queues.MultiProcessingHandler` or :class:`~logbook.queues.MultiProcessingSubscriber` no longer modifies the :mod:`logging` module.
