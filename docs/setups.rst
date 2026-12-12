@@ -107,6 +107,26 @@ errors happened during a WSGI application:
             # example.com
             ...
 
+Tornado
+~~~~~~~
+
+Tornado uses Python's standard :mod:`logging` module. To send its messages
+to Logbook, call :func:`~logbook.compat.redirect_logging` once at application
+startup. For example, to log to standard error:
+
+.. code-block:: python
+
+    from logbook import StderrHandler
+    from logbook.compat import redirect_logging
+    from tornado.log import app_log
+
+    StderrHandler(level="INFO").push_application()
+    redirect_logging()
+    app_log.info("Application started")
+
+By default, this replaces the handlers on the root logger and sets its level
+to ``DEBUG``. The Logbook handler above filters out messages below ``INFO``.
+
 Deeply Nested Setups
 --------------------
 
