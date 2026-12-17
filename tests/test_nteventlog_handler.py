@@ -59,3 +59,50 @@ def test_nteventlog_handler():
             if "Message Level: ERROR" in message:
                 assert "The error log message" in message
                 assert event.EventType == EVENTLOG_ERROR_TYPE
+
+
+@require_module("pywintypes")
+@require_module("win32evtlogutil")
+@require_module("winerror")
+def test_nteventlog_handler_registry_access_denied(monkeypatch):
+    """Registering a source needs administrator rights, but logging to one
+    that is already registered doesn't.
+    """
+    import pywintypes
+    import win32evtlogutil
+    import winerror
+
+    calls = []
+
+    def add_source_to_registry(*args):
+        calls.append(args)
+        raise pywintypes.error(
+            winerror.ERROR_ACCESS_DENIED, "RegSetValueEx", "Access is denied."
+        )
+
+    monkeypatch.setattr(win32evtlogutil, "AddSourceToRegistry", add_source_to_registry)
+
+    logbook.NTEventLogHandler("Logbook Test Suite")
+
+    assert len(calls) == 1
+
+
+@require_module("pywintypes")
+@require_module("win32evtlogutil")
+@require_module("winerror")
+def test_nteventlog_handler_registry_error(monkeypatch):
+    import pywintypes
+    import win32evtlogutil
+    import winerror
+
+    def add_source_to_registry(*args):
+        raise pywintypes.error(
+            winerror.ERROR_INVALID_PARAMETER,
+            "RegCreateKey",
+            "The parameter is incorrect.",
+        )
+
+    monkeypatch.setattr(win32evtlogutil, "AddSourceToRegistry", add_source_to_registry)
+
+    with pytest.raises(pywintypes.error):
+        logbook.NTEventLogHandler("Logbook Test Suite")
