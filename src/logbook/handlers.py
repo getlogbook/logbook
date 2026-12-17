@@ -2264,8 +2264,10 @@ class NTEventLogHandler(Handler, StringFormatterHandlerMixin):
             )
 
         try:
+            import pywintypes
             import win32evtlog
             import win32evtlogutil
+            import winerror
         except ImportError:
             raise RuntimeError(
                 "The pywin32 library is required for the NTEventLogHandler."
@@ -2279,7 +2281,13 @@ class NTEventLogHandler(Handler, StringFormatterHandlerMixin):
                 os.path.dirname(self._welu.__file__), "../win32service.pyd"
             )
         self.log_type = log_type
-        self._welu.AddSourceToRegistry(self.application_name, dllname, log_type)
+        try:
+            self._welu.AddSourceToRegistry(self.application_name, dllname, log_type)
+        except pywintypes.error as e:
+            # Registering a source needs administrator rights, but logging to
+            # one that is already registered doesn't.
+            if e.winerror != winerror.ERROR_ACCESS_DENIED:
+                raise
 
         self._default_type = win32evtlog.EVENTLOG_INFORMATION_TYPE
         self._type_map = {

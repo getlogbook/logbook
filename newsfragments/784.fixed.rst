@@ -1,0 +1,1 @@
+:class:`~logbook.NTEventLogHandler` could not be created without administrator rights, even for an event source that was already registered.
