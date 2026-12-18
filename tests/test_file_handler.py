@@ -200,6 +200,78 @@ def test_rotating_file_handler_does_not_back_up_empty_file(
     assert (tmp_path / "oversized.log.1").read_text() == "oversized first record\n"
 
 
+@pytest.mark.parametrize("delay", [False, True])
+@pytest.mark.parametrize("slack", [-1, 0, 1])
+@pytest.mark.parametrize(
+    "encoding", ["utf-8", "utf-8-sig", "utf-16", "utf-32", "iso2022_jp"]
+)
+def test_rotating_file_handler_counts_encoded_bytes(
+    tmp_path, logger, delay, slack, encoding
+):
+    filename = tmp_path / "encoded.log"
+    backup = tmp_path / "encoded.log.1"
+    first, second = "first", "日本語"
+    combined = (first + os.linesep + second + os.linesep).encode(encoding)
+    with (
+        logbook.RotatingFileHandler(
+            filename,
+            encoding=encoding,
+            max_size=len(combined) + slack,
+            backup_count=1,
+            delay=delay,
+            format_string="{record.message}",
+        ),
+        logbook.Flags(errors="raise"),
+    ):
+        logger.info(first)
+        logger.info(second)
+    if slack <= 0:
+        assert backup.read_bytes() == (first + os.linesep).encode(encoding)
+        assert filename.read_bytes() == (second + os.linesep).encode(encoding)
+    else:
+        assert not backup.exists()
+        assert filename.read_bytes() == combined
+
+
+def test_rotating_file_handler_counts_custom_bytes(tmp_path, logger):
+    class BytesHandler(logbook.RotatingFileHandler):
+        def encode(self, msg):
+            return super().encode(msg).encode("utf-8")
+
+    filename = tmp_path / "encoded.log"
+    with (
+        BytesHandler(
+            filename, max_size=12, backup_count=1, format_string="{record.message}"
+        ),
+        logbook.Flags(errors="raise"),
+    ):
+        logger.info("first")
+        logger.info("é" * 4)
+    assert (tmp_path / "encoded.log.1").read_bytes() == b"first\n"
+    assert filename.read_bytes() == ("é" * 4 + "\n").encode("utf-8")
+
+
+@pytest.mark.parametrize("encoding", ["ascii", "utf-8-sig", "utf-16", "utf-32"])
+def test_rotating_file_handler_does_not_count_another_bom(tmp_path, logger, encoding):
+    filename = tmp_path / "encoded.log"
+    messages = ["first", "second", "third"]
+    expected = os.linesep.join([*messages, ""]).encode(encoding)
+    with (
+        logbook.RotatingFileHandler(
+            filename,
+            encoding=encoding,
+            max_size=len(expected) + 1,
+            backup_count=1,
+            format_string="{record.message}",
+        ),
+        logbook.Flags(errors="raise"),
+    ):
+        for message in messages:
+            logger.info(message)
+    assert filename.read_bytes() == expected
+    assert not (tmp_path / "encoded.log.1").exists()
+
+
 def test_rotating_file_handler(logfile, activation_strategy, logger):
     basename = os.path.basename(logfile)
     handler = logbook.RotatingFileHandler(
