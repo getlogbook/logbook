@@ -10,6 +10,7 @@ The handler interface and builtin handlers.
 
 __lazy_modules__ = ["gzip", "hashlib", "math", "ssl"]
 
+import codecs
 import errno
 import gzip
 import io
@@ -1155,7 +1156,17 @@ class RotatingFileHandler(FileHandler):
         self.lock.acquire()
         try:
             msg = self.encode(msg)
-            if self.should_rollover(record, len(msg)):
+            if isinstance(msg, str):
+                encoder = codecs.getincrementalencoder(self.stream.encoding)(
+                    self.stream.errors
+                )
+                # Seeking to the end in should_rollover resets the text
+                # encoder to its noninitial state (without another BOM).
+                encoder.setstate(0)
+                size = len(encoder.encode(msg.replace("\n", os.linesep)))
+            else:
+                size = len(msg)
+            if self.should_rollover(record, size):
                 self.perform_rollover()
             self.write(msg)
             self.flush()
