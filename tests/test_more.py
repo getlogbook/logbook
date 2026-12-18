@@ -229,6 +229,101 @@ def test_dedup_handler(logger):
     assert "message repeated 1 times: bar" in test_handler.records[1].message
 
 
+@pytest.fixture
+def bounded_dedup_dispatch():
+    dispatches = 0
+
+    def limit_dispatches(record):
+        nonlocal dispatches
+        dispatches += 1
+        # Fail boundedly if flush redispatches into its own live buffer.
+        assert dispatches <= 20, "flush recaptured its own output"
+
+    with logbook.Processor(limit_dispatches):
+        yield
+
+
+@pytest.mark.parametrize("binding", ["contextbound", "applicationbound"])
+@pytest.mark.parametrize("anonymous", [False, True])
+def test_dedup_handler_flush_while_bound(
+    logger, binding, anonymous, bounded_dedup_dispatch
+):
+    from logbook.more import DedupHandler
+
+    log = logbook.info if anonymous else logger.info
+    handler = DedupHandler()
+    with logbook.TestHandler() as output:
+        with getattr(handler, binding)():
+            log("first")
+            log("first")
+            handler.flush()
+            assert [r.message for r in output.records] == [
+                "message repeated 2 times: first"
+            ]
+            handler.flush()
+            assert len(output.records) == 1
+            log("second")
+        assert [r.message for r in output.records] == [
+            "message repeated 2 times: first",
+            "message repeated 1 times: second",
+        ]
+
+
+def test_dedup_handler_flush_keeps_new_records(logger, bounded_dedup_dispatch):
+    from logbook.more import DedupHandler
+
+    class LoggingHandler(logbook.TestHandler):
+        def emit(self, record):
+            super().emit(record)
+            if record.message == "message repeated 1 times: first":
+                logger.info("during flush")
+
+    handler = DedupHandler()
+    with LoggingHandler() as output:
+        with handler:
+            logger.info("first")
+            handler.flush()
+            assert [r.message for r in output.records] == [
+                "message repeated 1 times: first"
+            ]
+        assert [r.message for r in output.records] == [
+            "message repeated 1 times: first",
+            "message repeated 1 times: during flush",
+        ]
+
+
+def test_dedup_handler_flush_failure_resets_dispatch_guard(
+    logger, bounded_dedup_dispatch
+):
+    from logbook.more import DedupHandler
+
+    class FailingHandler(logbook.TestHandler):
+        def emit(self, record):
+            if record.message == "message repeated 1 times: first":
+                logger.info("during failed delivery")
+                raise RuntimeError("delivery failed")
+            super().emit(record)
+
+    handler = DedupHandler()
+    record = logbook.LogRecord("test", logbook.INFO, "first")
+    with FailingHandler() as output, logbook.Flags(errors="raise"):
+        with handler:
+            handler.handle(record)
+            with pytest.raises(RuntimeError, match="delivery failed"):
+                handler.flush()
+            handler.flush()
+            assert [r.message for r in output.records] == [
+                "message repeated 1 times: during failed delivery"
+            ]
+            # The same record can be captured again after a failed dispatch.
+            record.message = "after failure"
+            assert handler.handle(record)
+        assert [r.message for r in output.records] == [
+            "message repeated 1 times: during failed delivery",
+            "message repeated 1 times: after failure",
+        ]
+
+
 def test_dedup_handler_keeps_exception_and_caller(logger):
     """DedupHandler emits records when it is popped, after each logging call
     has closed its record and dropped the frames and exception information.

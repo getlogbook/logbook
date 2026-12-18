@@ -500,6 +500,7 @@ class DedupHandler(Handler):
     ):
         Handler.__init__(self, *args, bubble=False, **kwargs)
         self._format_string = format_string
+        self._flushing_records = set()
         self.clear()
 
     def clear(self):
@@ -525,6 +526,8 @@ class DedupHandler(Handler):
         self.flush()
 
     def handle(self, record):
+        if id(record) in self._flushing_records:
+            return False
         if record.message not in self._message_to_count:
             record.pull_information()
             self._unique_ordered_records.append(record)
@@ -532,9 +535,16 @@ class DedupHandler(Handler):
         return True
 
     def flush(self):
-        for record in self._unique_ordered_records:
+        """Consume and emit the current batch, including while this handler
+        is bound. Messages logged during delivery remain buffered for the
+        next flush, even if delivery raises an exception.
+        """
+        records = self._unique_ordered_records
+        counts = self._message_to_count
+        self.clear()
+        for record in records:
             record.message = self._format_string.format(
-                message=record.message, count=self._message_to_count[record.message]
+                message=record.message, count=counts[record.message]
             )
             # record.dispatcher is the logger who created the message,
             # it's sometimes supressed (by logbook.info for example)
@@ -542,8 +552,11 @@ class DedupHandler(Handler):
                 dispatch = record.dispatcher.call_handlers
             else:
                 dispatch = dispatch_record
-            dispatch(record)
-        self.clear()
+            self._flushing_records.add(id(record))
+            try:
+                dispatch(record)
+            finally:
+                self._flushing_records.remove(id(record))
 
 
 @deprecated(
