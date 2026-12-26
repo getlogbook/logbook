@@ -29,6 +29,19 @@ def test_global_functions(activation_strategy):
     assert handler.records[0].dispatcher is None
 
 
+def test_log_level():
+    handler = logbook.StreamHandler(sys.stdout, level=logbook.LogLevel.debug)
+    assert handler.level == logbook.DEBUG
+    assert logbook.LogLevel.parse(" error ") is logbook.LogLevel.error
+    assert str(logbook.LogLevel.error) == "ERROR"
+    for level in logbook.LogLevel:
+        assert logbook.lookup_level(level) == getattr(logbook, level.name.upper())
+    with pytest.raises(ValueError):
+        logbook.LogLevel.parse("unknown")
+    with pytest.raises(LookupError):
+        logbook.lookup_level(" error ")
+
+
 def test_level_lookup_failures():
     with pytest.raises(LookupError):
         logbook.get_level_name(37)
