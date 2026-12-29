@@ -192,6 +192,9 @@ name = "jinja2"
 version = "2.11.3"
 requires-dist = ["MarkupSafe>=0.23,<2.1"]
 
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.13" }
+
 [tool.towncrier]
 directory = "newsfragments"
 filename = "docs/changelog.rst"
