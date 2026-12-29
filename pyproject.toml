@@ -77,7 +77,6 @@ coverage = [
 dev = [
     { include-group = "check-sdist" },
     { include-group = "coverage" },
-    { include-group = "nox" },
     { include-group = "test" },
     { include-group = "towncrier" },
     "ruff==0.17.3",
@@ -91,7 +90,7 @@ gevent = [
     "gevent>=26.5.0",
 ]
 nox = [
-    "nox>=2025.5.1",
+    "nox>=2026.10.20",
 ]
 test = [
     "aiosmtpd>=1.4.6",
@@ -194,6 +193,7 @@ requires-dist = ["MarkupSafe>=0.23,<2.1"]
 
 [tool.uv.dependency-groups]
 docs = { requires-python = ">=3.13" }
+nox = { requires-python = ">=3.11" }
 
 [tool.towncrier]
 directory = "newsfragments"

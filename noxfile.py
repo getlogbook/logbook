@@ -15,6 +15,8 @@ from uuid import uuid4
 
 import nox
 
+nox.needs_version = ">=2026.10.20"
+
 nox.options.reuse_existing_virtualenvs = True
 nox.options.default_venv_backend = "uv"
 
