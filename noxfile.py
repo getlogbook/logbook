@@ -20,17 +20,8 @@ nox.needs_version = ">=2026.10.20"
 nox.options.reuse_existing_virtualenvs = True
 nox.options.default_venv_backend = "uv"
 
-PYTHON_VERSIONS = [
-    "3.9",
-    "3.10",
-    "3.11",
-    "3.12",
-    "3.13",
-    "3.14",
-    "3.14t",
-    "3.15",
-    "3.15t",
-]
+PYPROJECT = nox.project.load_toml("pyproject.toml")
+PYTHON_VERSIONS = nox.project.python_versions(PYPROJECT)
 
 SUPPORTED_EXTRAS = [
     "brotli",
