@@ -15,20 +15,13 @@ from uuid import uuid4
 
 import nox
 
+nox.needs_version = ">=2026.10.20"
+
 nox.options.reuse_existing_virtualenvs = True
 nox.options.default_venv_backend = "uv"
 
-PYTHON_VERSIONS = [
-    "3.9",
-    "3.10",
-    "3.11",
-    "3.12",
-    "3.13",
-    "3.14",
-    "3.14t",
-    "3.15",
-    "3.15t",
-]
+PYPROJECT = nox.project.load_toml("pyproject.toml")
+PYTHON_VERSIONS = nox.project.python_versions(PYPROJECT)
 
 SUPPORTED_EXTRAS = [
     "brotli",
@@ -55,8 +48,6 @@ def docs(session: nox.Session) -> None:
         "sync",
         "--no-dev",
         "--group=docs",
-        f"--python={session.virtualenv.location}",
-        env={"UV_PROJECT_ENVIRONMENT": session.virtualenv.location},
     )
 
     temp_dir = session.create_tmp()
@@ -90,8 +81,6 @@ def linkcheck(session: nox.Session) -> None:
         "sync",
         "--no-dev",
         "--group=docs",
-        f"--python={session.virtualenv.location}",
-        env={"UV_PROJECT_ENVIRONMENT": session.virtualenv.location},
     )
 
     temp_dir = session.create_tmp()
@@ -131,10 +120,8 @@ def tests(session: nox.Session, speedups: bool) -> None:
         "--no-dev",
         "--group=coverage",
         "--group=test",
-        f"--python={session.virtualenv.location}",
         *([] if is_freethreaded else ["--group=gevent"]),
         env={
-            "UV_PROJECT_ENVIRONMENT": session.virtualenv.location,
             "DISABLE_LOGBOOK_CEXT": "" if speedups else "1",
             "SETUPTOOLS_RUST_CARGO_PROFILE": "release",
         },
@@ -170,9 +157,7 @@ def test_min_deps(session: nox.Session) -> None:
             "--group=test",
             *([] if is_freethreaded else ["--group=gevent"]),
             "--resolution=lowest-direct",
-            f"--python={session.virtualenv.location}",
             env={
-                "UV_PROJECT_ENVIRONMENT": session.virtualenv.location,
                 "SETUPTOOLS_RUST_CARGO_PROFILE": "release",
             },
         )
@@ -191,8 +176,6 @@ def test_latest(session: nox.Session) -> None:
         "--group=coverage",
         "--group=test",
         *([] if is_freethreaded else ["--group=gevent"]),
-        f"--python={session.virtualenv.location}",
-        env={"UV_PROJECT_ENVIRONMENT": session.virtualenv.location},
     )
     supported_extras = (
         SUPPORTED_EXTRAS_FREETHREADING if is_freethreaded else SUPPORTED_EXTRAS
@@ -204,9 +187,7 @@ def test_latest(session: nox.Session) -> None:
         "--upgrade",
         f".[{','.join(supported_extras)}]",
         *([] if is_freethreaded else ["gevent"]),
-        f"--python={session.virtualenv.location}",
         env={
-            "UV_PROJECT_ENVIRONMENT": session.virtualenv.location,
             "SETUPTOOLS_RUST_CARGO_PROFILE": "release",
         },
     )
@@ -257,9 +238,7 @@ def codspeed(session: nox.Session) -> None:
         "--no-editable",
         "--no-dev",
         "--group=benchmark",
-        f"--python={session.virtualenv.location}",
         env={
-            "UV_PROJECT_ENVIRONMENT": session.virtualenv.location,
             "SETUPTOOLS_RUST_CARGO_PROFILE": "profiling",
         },
     )
