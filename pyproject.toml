@@ -187,6 +187,11 @@ required-environments = [
 ]
 required-version = ">=0.8.19" # https://github.com/astral-sh/uv/pull/15921
 
+[[tool.uv.dependency-metadata]]
+name = "jinja2"
+version = "2.11.3"
+requires-dist = ["MarkupSafe>=0.23,<2.1"]
+
 [tool.towncrier]
 directory = "newsfragments"
 filename = "docs/changelog.rst"

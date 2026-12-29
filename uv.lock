@@ -26,6 +26,11 @@ required-markers = [
     "platform_machine == 'ARM64' and sys_platform == 'win32'",
 ]
 
+[[manifest.dependency-metadata]]
+name = "jinja2"
+version = "2.11.3"
+requires-dist = ["markupsafe>=0.23,<2.1"]
+
 [[package]]
 name = "accessible-pygments"
 version = "0.0.5"
