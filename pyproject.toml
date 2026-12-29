@@ -126,7 +126,7 @@ concurrency = ["thread"]
 patch = ["_exit", "subprocess"]
 
 [tool.coverage.paths]
-crabwalk = [
+logbook = [
     "src/logbook",
     "*.nox/*/lib*/python*/site-packages/logbook",
     "*.nox\\*\\Lib\\site-packages\\logbook",
