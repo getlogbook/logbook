@@ -92,6 +92,9 @@ gevent = [
 nox = [
     "nox>=2026.10.20",
 ]
+release = [
+    "packaging>=26.3",
+]
 test = [
     "aiosmtpd>=1.4.6",
     "kombu>=5.3.0",
