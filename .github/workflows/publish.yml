@@ -1,50 +1,44 @@
 # This is based on pyca/cryptography but we use cibuildwheel
 # https://github.com/pyca/cryptography/blob/50ae9623df9181e5d08bbca0791ae69af4d3d446/.github/workflows/wheel-builder.yml
-name: Wheel Builder
+name: Build and Publish
 
-permissions:
-  contents: read
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: The Git ref to build
-  # Do not add any non-tag push events without updating pypi-publish.yml. If
-  # you do, it'll upload wheels to PyPI.
   push:
     tags:
       - "*"
+  # Pull requests only run the build jobs.
   pull_request:
     paths:
-      - .github/workflows/wheel-builder.yml
+      - .github/workflows/publish.yml
       - setup.py
       - pyproject.toml
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  # Never cancel a tag build, it's what pypi-publish.yml uploads.
+  # Never cancel a release.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  sdist:
+  build_sdist:
     name: Build sdist
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The tag to build or the tag received by the tag event
-          ref: ${{ github.event.inputs.version || github.ref }}
           persist-credentials: false
-
-      - run: python -m venv .venv
-      - name: Install Python dependencies
-        run: .venv/bin/pip install -U pip build
-      - name: Make sdist
-        run: .venv/bin/python -m build --sdist
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Build sdist
+        run: uv build --sdist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdist
           path: dist/*.tar.gz
+          if-no-files-found: error
 
   build_wheels:
     name: Build wheels on ${{ matrix.os }}
@@ -67,14 +61,43 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The tag to build or the tag received by the tag event
-          ref: ${{ github.event.inputs.version || github.ref }}
           persist-credentials: false
-
       - name: Build wheels
         uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.os }}
           path: ./wheelhouse/*.whl
+          if-no-files-found: error
+
+  publish:
+    needs: [build_sdist, build_wheels]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: publish
+      url: https://pypi.org/p/logbook
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub release
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "See the [change log](https://logbook.readthedocs.io/en/$GITHUB_REF_NAME/changelog.html) for the changes in this release."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
