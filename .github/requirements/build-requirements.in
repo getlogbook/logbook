@@ -1,0 +1,4 @@
+# Keep these in sync with build-system.requires in pyproject.toml.
+# To update build-requirements.txt, run the command at the top of it with --upgrade.
+setuptools
+setuptools-rust>=1.11.1; python_implementation == 'CPython'
