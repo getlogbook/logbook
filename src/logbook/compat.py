@@ -268,6 +268,9 @@ class LoggingHandler(logbook.Handler):
             old_record.exc_info,
             func=old_record.func_name,
         )
+        # Serialized records keep the formatted traceback in place of exc_info.
+        if old_record.exc_info is None:
+            record.exc_text = old_record.formatted_exception
         for key, value in old_record.extra.items():
             record.__dict__.setdefault(key, value)
         now = record.created

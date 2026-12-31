@@ -77,6 +77,33 @@ def test_redirect_logbook():
         logger.handlers[:] = old_handlers
 
 
+@pytest.mark.parametrize("json_safe", [False, True])
+def test_logging_handler_replayed_record_keeps_traceback(json_safe):
+    try:
+        raise ValueError("worker failed")
+    except ValueError:
+        source = logbook.LogRecord(
+            "worker", logbook.ERROR, "event", exc_info=sys.exc_info()
+        )
+    source.heavy_init()
+    replayed = logbook.LogRecord.from_dict(source.to_dict(json_safe=json_safe))
+    record = logbook.compat.LoggingHandler().convert_record(replayed)
+    assert record.exc_info is None
+    assert logging.Formatter().format(record) == f"event\n{source.formatted_exception}"
+
+
+def test_logging_handler_prefers_live_exception():
+    source = logbook.LogRecord(
+        "worker", logbook.ERROR, "event", exc_info=ValueError("worker failed")
+    )
+    source.heavy_init()
+    source.formatted_exception = "previous formatter's exception text"
+    record = logbook.compat.LoggingHandler().convert_record(source)
+    assert record.exc_info is source.exc_info
+    assert record.exc_text is None
+    assert logging.Formatter().format(record).endswith("ValueError: worker failed")
+
+
 def test_logging_handler_time_in_repeated_hour(record_time):
     # 01:50 EDT, then 01:10 EST twenty minutes later.
     for hour, minute in [(5, 50), (6, 10)]:
