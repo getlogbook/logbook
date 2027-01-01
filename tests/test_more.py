@@ -116,11 +116,10 @@ def test_tagged(default_handler):
     )
     handler.bubble = False
 
-    with handler:
-        with capturing_stderr_context() as captured:
-            logger.log("info", "info message")
-            logger.log("both", "all message")
-            logger.cmd("cmd message")
+    with handler, capturing_stderr_context() as captured:
+        logger.log("info", "info message")
+        logger.log("both", "all message")
+        logger.cmd("cmd message")
 
     stderr = captured.getvalue()
 
@@ -158,10 +157,9 @@ def test_tagging_logger(default_handler):
     logger = TaggingLogger("tagged", ["a", "b"])
     handler = StderrHandler(format_string="{record.msg}|{record.extra[tags]}")
 
-    with handler:
-        with capturing_stderr_context() as captured:
-            logger.a("a")
-            logger.b("b")
+    with handler, capturing_stderr_context() as captured:
+        logger.a("a")
+        logger.b("b")
 
     stderr = captured.getvalue()
 
@@ -198,9 +196,8 @@ def test_external_application_handler(tmpdir, logger):
 def test_exception_handler(logger):
     from logbook.more import ExceptionHandler
 
-    with ExceptionHandler(ValueError):
-        with pytest.raises(ValueError) as caught:
-            logger.info("here i am")
+    with ExceptionHandler(ValueError), pytest.raises(ValueError) as caught:
+        logger.info("here i am")
     assert "INFO: testlogger: here i am" in caught.value.args[0]
 
 
@@ -208,10 +205,12 @@ def test_exception_handler_specific_level(logger):
     from logbook.more import ExceptionHandler
 
     with logbook.TestHandler() as test_handler:
-        with pytest.raises(ValueError) as caught:
-            with ExceptionHandler(ValueError, level="WARNING"):
-                logger.info("this is irrelevant")
-                logger.warning("here i am")
+        with (
+            pytest.raises(ValueError) as caught,
+            ExceptionHandler(ValueError, level="WARNING"),
+        ):
+            logger.info("this is irrelevant")
+            logger.warning("here i am")
         assert "WARNING: testlogger: here i am" in caught.value.args[0]
     assert "this is irrelevant" in test_handler.records[0].message
 
@@ -219,11 +218,10 @@ def test_exception_handler_specific_level(logger):
 def test_dedup_handler(logger):
     from logbook.more import DedupHandler
 
-    with logbook.TestHandler() as test_handler:
-        with DedupHandler():
-            logger.info("foo")
-            logger.info("bar")
-            logger.info("foo")
+    with logbook.TestHandler() as test_handler, DedupHandler():
+        logger.info("foo")
+        logger.info("bar")
+        logger.info("foo")
     assert 2 == len(test_handler.records)
     assert "message repeated 2 times: foo" in test_handler.records[0].message
     assert "message repeated 1 times: bar" in test_handler.records[1].message
@@ -235,12 +233,11 @@ def test_dedup_handler_keeps_exception_and_caller(logger):
     """
     from logbook.more import DedupHandler
 
-    with logbook.TestHandler() as test_handler:
-        with DedupHandler():
-            try:
-                raise RuntimeError("bar")
-            except RuntimeError:
-                logger.exception("foo")
+    with logbook.TestHandler() as test_handler, DedupHandler():
+        try:
+            raise RuntimeError("bar")
+        except RuntimeError:
+            logger.exception("foo")
     [record] = test_handler.records
     assert record.func_name == "test_dedup_handler_keeps_exception_and_caller"
     assert "RuntimeError: bar" in record.formatted_exception
@@ -256,14 +253,13 @@ class TestRiemannHandler:
                 "127.0.0.1", 5555, message_type="test", level=logbook.INFO
             )
         null_handler = logbook.NullHandler()
-        with null_handler.applicationbound():
-            with riemann_handler:
-                logger.error("Something bad has happened")
-                try:
-                    raise RuntimeError("For example, a RuntimeError")
-                except RuntimeError:
-                    logger.exception()
-                logger.info("But now it is ok")
+        with null_handler.applicationbound(), riemann_handler:
+            logger.error("Something bad has happened")
+            try:
+                raise RuntimeError("For example, a RuntimeError")
+            except RuntimeError:
+                logger.exception()
+            logger.info("But now it is ok")
 
         q = riemann_handler.queue
         assert len(q) == 3
@@ -297,11 +293,10 @@ class TestRiemannHandler:
                 level=logbook.INFO,
             )
         null_handler = logbook.NullHandler()
-        with null_handler.applicationbound():
-            with riemann_handler:
-                logger.info("Msg #1")
-                logger.info("Msg #2")
-                logger.info("Msg #3")
+        with null_handler.applicationbound(), riemann_handler:
+            logger.info("Msg #1")
+            logger.info("Msg #2")
+            logger.info("Msg #3")
 
         q = riemann_handler.queue
         assert len(q) == 1

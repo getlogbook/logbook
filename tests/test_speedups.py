@@ -92,12 +92,10 @@ def test_stacked_object(speedups_module):
     c = ContextObject()
 
     # https://github.com/getlogbook/logbook/issues/500
-    with pytest.raises(SystemExit):
-        with c:
-            raise SystemExit
-    with pytest.raises(SystemExit):
-        with c.applicationbound():
-            raise SystemExit
+    with pytest.raises(SystemExit), c:
+        raise SystemExit
+    with pytest.raises(SystemExit), c.applicationbound():
+        raise SystemExit
 
 
 def test_context_stack_manager(speedups_module):

@@ -105,10 +105,9 @@ def test_filtering(activation_strategy):
 
     handler.filter = only_1
 
-    with activation_strategy(outer_handler):
-        with activation_strategy(handler):
-            logger1.warning("foo")
-            logger2.warning("bar")
+    with activation_strategy(outer_handler), activation_strategy(handler):
+        logger1.warning("foo")
+        logger2.warning("bar")
 
     assert handler.has_warning("foo", channel="Logger1")
     assert not handler.has_warning("bar", channel="Logger2")
@@ -122,12 +121,10 @@ def test_different_context_pushing(activation_strategy):
     h3 = logbook.TestHandler(level=logbook.WARNING)
     logger = logbook.Logger("Testing")
 
-    with activation_strategy(h1):
-        with activation_strategy(h2):
-            with activation_strategy(h3):
-                logger.warning("Wuuu")
-                logger.info("still awesome")
-                logger.debug("puzzled")
+    with activation_strategy(h1), activation_strategy(h2), activation_strategy(h3):
+        logger.warning("Wuuu")
+        logger.info("still awesome")
+        logger.debug("puzzled")
 
     assert h1.has_debug("puzzled")
     assert h2.has_info("still awesome")

@@ -643,9 +643,8 @@ def test_redis_handler():
     null_handler = logbook.NullHandler()
 
     # Check default values
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS)
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS)
 
     key, message = r.blpop(KEY)
     # Are all the fields in the record?
@@ -659,9 +658,8 @@ def test_redis_handler():
     KEY = f"test_another_key-{os.getpid()}"
     redis_handler.key = KEY
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS)
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS)
 
     key, message = r.blpop(KEY)
     assert key == KEY
@@ -679,9 +677,8 @@ def test_redis_handler():
         bubble=True,
     )
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS)
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS)
 
     key, message = r.blpop(KEY)
     for field in FIELDS:
@@ -691,9 +688,8 @@ def test_redis_handler():
     # And finally, check that fields are correctly added if appended to the
     # log message
     FIELDS.append("more_info")
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS, more_info="This works")
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS, more_info="This works")
 
     key, message = r.blpop(KEY)
     for field in FIELDS:
@@ -724,10 +720,9 @@ def test_redis_handler_lpush():
         bubble=True,
     )
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info("old item")
-            logbook.info("new item")
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info("old item")
+        logbook.info("new item")
 
     time.sleep(1.5)
 
@@ -761,10 +756,9 @@ def test_redis_handler_rpush():
         bubble=True,
     )
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info("old item")
-            logbook.info("new item")
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info("old item")
+        logbook.info("new item")
 
     time.sleep(1.5)
 

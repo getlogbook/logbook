@@ -47,9 +47,11 @@ def test_logged_if_slow_logger():
 
 @pytest.mark.flaky(reruns=5)
 def test_logged_if_slow_level(test_handler):
-    with test_handler.applicationbound():
-        with logged_if_slow("checking...", threshold=_THRESHOLD, level=logbook.WARNING):
-            sleep(2 * _THRESHOLD)
+    with (
+        test_handler.applicationbound(),
+        logged_if_slow("checking...", threshold=_THRESHOLD, level=logbook.WARNING),
+    ):
+        sleep(2 * _THRESHOLD)
 
     assert test_handler.records[0].level == logbook.WARNING
 
@@ -67,9 +69,8 @@ def test_logged_if_slow_context_bound(test_handler, slow_timer):
     entered, although the timer calls back from another thread."""
     factory, _ = slow_timer
     notifier = logged_if_slow("checking...")
-    with test_handler:
-        with notifier:
-            callback = factory.call_args.args[1]
+    with test_handler, notifier:
+        callback = factory.call_args.args[1]
     callback()
     [record] = test_handler.records
     assert record.message == "checking..."

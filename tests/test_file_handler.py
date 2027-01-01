@@ -39,9 +39,11 @@ def test_file_handler(logfile, activation_strategy, logger):
 
 
 def test_file_handler_unicode(logfile, activation_strategy, logger):
-    with capturing_stderr_context() as captured:
-        with activation_strategy(logbook.FileHandler(logfile)):
-            logger.info("\u0431")
+    with (
+        capturing_stderr_context() as captured,
+        activation_strategy(logbook.FileHandler(logfile)),
+    ):
+        logger.info("\u0431")
     assert not captured.getvalue()
 
 
@@ -261,9 +263,12 @@ def test_file_handler_keeps_file_after_failed_close(tmp_path, logger, failing):
         handler.close()
     assert stream.closed
 
-    with handler, logbook.Flags(errors="raise"):
-        with pytest.raises(ValueError, match="closed file handler"):
-            logger.info("late")
+    with (
+        handler,
+        logbook.Flags(errors="raise"),
+        pytest.raises(ValueError, match="closed file handler"),
+    ):
+        logger.info("late")
     assert filename.read_text() == "before\n"
 
 
@@ -692,9 +697,12 @@ def test_closed_delayed_handler_creates_no_file(tmp_path, logger):
     path = tmp_path / "app.log"
     handler = logbook.FileHandler(path, mode="w", delay=True)
     handler.close()
-    with handler.applicationbound(), logbook.Flags(errors="raise"):
-        with pytest.raises(ValueError, match="closed file handler"):
-            logger.warning("late")
+    with (
+        handler.applicationbound(),
+        logbook.Flags(errors="raise"),
+        pytest.raises(ValueError, match="closed file handler"),
+    ):
+        logger.warning("late")
     assert not path.exists()
 
 

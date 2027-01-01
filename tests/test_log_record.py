@@ -7,9 +7,8 @@ from .utils import capturing_stderr_context
 
 
 def test_exc_info_when_no_exceptions_exist(logger):
-    with capturing_stderr_context() as captured:
-        with logbook.StreamHandler(sys.stderr):
-            logger.debug("message", exc_info=True)
+    with capturing_stderr_context() as captured, logbook.StreamHandler(sys.stderr):
+        logger.debug("message", exc_info=True)
     assert "Traceback" not in captured.getvalue()
 
 
