@@ -82,7 +82,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # rust-cache's key covers Rust and the job, but not which Python.
-          key: "${{ matrix.python-version }}-${{ matrix.arch }}"
+          key: "${{ matrix.python-version }}"
       - run: rustup component add llvm-tools-preview
       - name: "Install dependencies"
         run: |
@@ -202,7 +202,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # rust-cache's key covers Rust and the job, but not which Python.
-          key: "${{ matrix.python-version }}-${{ matrix.arch }}"
+          key: "${{ matrix.python-version }}"
       - run: rustup component add llvm-tools-preview
       - name: "Install dependencies"
         run: |
@@ -288,7 +288,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # rust-cache's key covers Rust and the job, but not which Python.
-          key: "${{ matrix.python-version }}-${{ matrix.arch }}"
+          key: "${{ matrix.python-version }}"
       - run: rustup component add llvm-tools-preview
       - name: "Install dependencies"
         run: |
