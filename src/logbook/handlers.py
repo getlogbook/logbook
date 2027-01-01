@@ -161,7 +161,7 @@ class _HandlerType(type):
             def _magic_del(self):
                 try:
                     self.close()
-                except Exception:
+                except Exception:  # noqa: BLE001, S110
                     # del is also invoked when init fails, so we better just
                     # ignore any exception that might be raised here
                     pass
@@ -277,7 +277,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         held = holding[key] = []
         try:
             self.emit(record)
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.handle_error(record, sys.exc_info())
         except BaseException:
             # Let interrupts stop the handler instead of emitting held records.
@@ -302,7 +302,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         held = holding[key] = []
         try:
             self.emit_batch(records, reason)
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.handle_error(records[-1], sys.exc_info())
         except BaseException:
             held.clear()
@@ -317,7 +317,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         # handlers return, before the held record is emitted.
         try:
             record.pull_information()
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.handle_error(record, sys.exc_info())
         else:
             held.append(record)
@@ -330,7 +330,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
             for record in held:
                 try:
                     self.emit(record)
-                except Exception:
+                except Exception:  # noqa: BLE001
                     self.handle_error(record, sys.exc_info())
         finally:
             dropping.remove(key)
@@ -447,7 +447,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         behaviour = Flags.get_flag("errors", "print")
         if behaviour == "raise":
             if reraise_active:
-                raise
+                raise  # noqa: PLE0704
             raise exc_info[1]
         elif behaviour == "print" and sys.stderr:
             try:
@@ -816,7 +816,9 @@ class FileHandler(StreamHandler):
     def _open(self, mode=None):
         if mode is None:
             mode = self._mode
-        self.stream = open(self._filename, mode, encoding=self.encoding)
+        self.stream = open(  # noqa: SIM115
+            self._filename, mode, encoding=self.encoding
+        )
         self._closed = False
 
     def write(self, item):
@@ -886,7 +888,7 @@ class GZIPCompressionHandler(FileHandler):
     def _open(self, mode=None):
         if mode is None:
             mode = self._mode
-        self.stream = gzip.open(
+        self.stream = gzip.open(  # noqa: SIM115
             self._filename, mode, compresslevel=self._compression_quality
         )
         self._closed = False
@@ -949,7 +951,7 @@ class BrotliCompressionHandler(FileHandler):
     def _open(self, mode=None):
         if mode is None:
             mode = self._mode
-        self.stream = open(self._filename, mode)
+        self.stream = open(self._filename, mode)  # noqa: SIM115
         self._closed = False
 
     def write(self, item):

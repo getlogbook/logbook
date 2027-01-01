@@ -17,7 +17,7 @@ class SlottedLogger(logbook.Logger):
 
 
 class ChildSlottedLogger(SlottedLogger):
-    __slots__ = "child_tag"
+    __slots__ = "child_tag"  # noqa: PLC0205
 
 
 @pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))

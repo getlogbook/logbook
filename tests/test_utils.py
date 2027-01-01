@@ -231,7 +231,7 @@ def test_deprecations_different_files(capture):
     for filename in ("first.py", "second.py"):
         code = compile("def f():\n    deprecated_func(1, 2)\n", filename, "exec")
         namespace = {"deprecated_func": deprecated_func}
-        exec(code, namespace)
+        exec(code, namespace)  # noqa: S102
         namespace["f"]()
 
     assert len(capture.records) == 2

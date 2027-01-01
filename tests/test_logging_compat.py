@@ -211,7 +211,7 @@ def test_redirect_preserves_stdlib_caller(stacklevel):
 
 
 def test_redirect_buffered_records_keep_their_own_caller():
-    logger = logging.Logger("buffered")
+    logger = logging.Logger("buffered")  # noqa: LOG001
     redirect = logbook.compat.RedirectLoggingHandler()
     logger.addHandler(logging.handlers.MemoryHandler(2, target=redirect))
 

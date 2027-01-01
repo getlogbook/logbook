@@ -134,7 +134,7 @@ class RedisHandler(Handler):
             failing = self._failing
             try:
                 self._push()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 if not failing:
                     with self.lock:
                         self._error = e
@@ -754,7 +754,7 @@ class TWHThreadController:
                     records, reason = data
                     record = records[-1]
                     self.wrapper_handler.handler._handle_batch(records, reason)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 self.wrapper_handler.handler.handle_error(record, sys.exc_info())
 
 

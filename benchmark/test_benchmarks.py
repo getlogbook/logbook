@@ -474,7 +474,7 @@ def test_exception_formatting(benchmark, logger, handler, stream):
     "direction", ["from_stdlib", "from_stdlib_filtered", "to_stdlib"]
 )
 def test_stdlib_redirection(benchmark, logger, stream, direction):
-    stdlib_logger = logging.Logger("benchmark", level=logging.DEBUG)
+    stdlib_logger = logging.Logger("benchmark", level=logging.DEBUG)  # noqa: LOG001
     stdlib_logger.propagate = False
     if direction == "to_stdlib":
         stdlib_handler = logging.StreamHandler(stream)
