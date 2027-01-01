@@ -79,7 +79,7 @@ def test_formatting_exception():
         "Could not format message with provided arguments: Invalid "
         "(?:format specifier)|(?:conversion specification)|(?:format spec)",
         errormsg,
-        re.M | re.S,
+        re.MULTILINE | re.DOTALL,
     )
     assert "msg='Hello {foo:invalid}'" in errormsg
     assert "args=()" in errormsg
@@ -87,7 +87,7 @@ def test_formatting_exception():
     assert re.search(
         r"Happened in file .*%s, line \d+" % re.escape(__file_without_pyc__),  # noqa: UP031
         errormsg,
-        re.M | re.S,
+        re.MULTILINE | re.DOTALL,
     )
 
 

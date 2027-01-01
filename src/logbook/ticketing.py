@@ -52,7 +52,7 @@ class Ticket:
 
     def __eq__(self, other):
         equal = True
-        for key in self.__dict__.keys():
+        for key in self.__dict__:
             if getattr(self, key) != getattr(other, key):
                 equal = False
                 break

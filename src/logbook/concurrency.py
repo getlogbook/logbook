@@ -104,7 +104,6 @@ else:
 
 
 def _new_fine_grained_lock():
-    global _gevent_enabled
     if _gevent_enabled:
         lock_cls = _get_gevent_lock_cls()
         return lock_cls()

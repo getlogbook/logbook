@@ -421,7 +421,7 @@ def test_file_handler(benchmark, logger, tmp_path, handler_class):
         benchmark(log_events)
 
     # The timed handler names its file after the date; take the newest.
-    path = sorted(tmp_path.iterdir())[-1]
+    path = max(tmp_path.iterdir())
     assert path.read_text(encoding="utf-8").endswith(EVENT + "\n")
 
 

@@ -352,8 +352,6 @@ class ExternalApplicationHandler(Handler):
         Handler.__init__(self, level, filter, bubble)
         self.encoding = encoding
         self._arguments = list(arguments)
-        if stdin_format is not None:
-            stdin_format = stdin_format
         self._stdin_format = stdin_format
         import subprocess
 
@@ -398,9 +396,8 @@ class ColorizingStreamHandlerMixin:
         stream is a tty. If we are executing on Windows, colorama must be
         installed.
         """
-        if os.name == "nt":
-            if importlib.util.find_spec("colorama") is None:
-                return False
+        if os.name == "nt" and importlib.util.find_spec("colorama") is None:
+            return False
         if self._use_color is not None:
             return self._use_color
         isatty = getattr(self.stream, "isatty", None)
@@ -416,9 +413,8 @@ class ColorizingStreamHandlerMixin:
 
     def format(self, record):
         rv = super().format(record)
-        if self.should_colorize(record):
-            if color := self.get_color(record):
-                rv = colorize(color, rv)
+        if self.should_colorize(record) and (color := self.get_color(record)):
+            rv = colorize(color, rv)
         return rv
 
 
@@ -595,9 +591,7 @@ class RiemannHandler(Handler):
             self.transport = riemann_client.transport.BlankTransport
         else:
             msg = "Currently supported message types for RiemannHandler are: {}. \
-                    {} is not supported.".format(
-                ",".join(["tcp", "udp", "test"]), message_type
-            )
+                    {} is not supported.".format("tcp,udp,test", message_type)
             raise RuntimeError(msg)
 
     def record_to_event(self, record):
@@ -606,7 +600,7 @@ class RiemannHandler(Handler):
         tags = ["log", record.level_name]
         msg = str(record.exc_info[1]) if record.exc_info else record.msg
         channel_name = str(record.channel) if record.channel else "unknown"
-        if any([record.level_name == keywords for keywords in ["ERROR", "EXCEPTION"]]):
+        if record.level_name in ["ERROR", "EXCEPTION"]:
             state = "error"
         else:
             state = "ok"

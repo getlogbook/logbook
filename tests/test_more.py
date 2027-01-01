@@ -108,11 +108,11 @@ def test_tagged(default_handler):
 
     logger = TaggingLogger("name", ["cmd"])
     handler = TaggingHandler(
-        dict(
-            info=default_handler,
-            cmd=second_handler,
-            both=[default_handler, second_handler],
-        )
+        {
+            "info": default_handler,
+            "cmd": second_handler,
+            "both": [default_handler, second_handler],
+        }
     )
     handler.bubble = False
 
@@ -138,7 +138,7 @@ def test_tagged_handler_iterator(test_handler):
     from logbook.more import TaggingHandler, TaggingLogger
 
     logger = TaggingLogger("name", ["cmd"])
-    handler = TaggingHandler(dict(cmd=iter([test_handler])))
+    handler = TaggingHandler({"cmd": iter([test_handler])})
 
     with handler:
         logger.cmd("first message")
