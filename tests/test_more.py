@@ -261,8 +261,8 @@ class TestRiemannHandler:
                 logger.error("Something bad has happened")
                 try:
                     raise RuntimeError("For example, a RuntimeError")
-                except Exception as ex:
-                    logger.exception(ex)
+                except RuntimeError:
+                    logger.exception()
                 logger.info("But now it is ok")
 
         q = riemann_handler.queue
