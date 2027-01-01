@@ -1883,7 +1883,7 @@ class MailHandler(Handler, StringFormatterHandlerMixin, LimitingHandlerMixin):
         try:
             if con is not None:
                 con.quit()
-        except Exception:
+        except OSError:
             pass
 
     def deliver(self, msg, recipients):

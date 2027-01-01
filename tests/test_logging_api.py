@@ -35,8 +35,8 @@ def test_exception_catching(active_handler, logger):
 def test_exception_catching_with_unicode():
     """See https://github.com/getlogbook/logbook/issues/104"""
     try:
-        raise Exception("\u202a test \u202c")
-    except Exception:
+        raise ValueError("\u202a test \u202c")
+    except ValueError:
         r = logbook.LogRecord("channel", "DEBUG", "test", exc_info=sys.exc_info())
     r.exception_message  # noqa: B018
 
