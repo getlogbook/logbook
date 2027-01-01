@@ -487,7 +487,7 @@ class MessageQueueSubscriber(SubscriberBase):
         if timeout == 0:
             try:
                 rv = self.queue.get(block=False)
-            except Exception:
+            except Empty:
                 return
         else:
             try:

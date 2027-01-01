@@ -575,7 +575,21 @@ def test_message_queue_subscriber_recv_timeout():
 
     subscriber = object.__new__(MessageQueueSubscriber)
     subscriber.queue = Queue()
+    assert subscriber.recv(0) is None
     assert subscriber.recv(0.01) is None
+
+
+@require_module("kombu")
+def test_message_queue_subscriber_recv_nonblocking_error(monkeypatch):
+    from logbook.queues import MessageQueueSubscriber
+
+    def lose_connection(*args, **kwargs):
+        raise ConnectionResetError("broker went away")
+
+    subscriber = MessageQueueSubscriber("memory://")
+    monkeypatch.setattr(subscriber.queue, "get", lose_connection)
+    with pytest.raises(ConnectionResetError):
+        subscriber.recv(0)
 
 
 @require_module("kombu")

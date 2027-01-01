@@ -1,0 +1,1 @@
+:meth:`MessageQueueSubscriber.recv(timeout=0) <logbook.queues.MessageQueueSubscriber.recv>` raises connection errors, instead of returning ``None`` as if the queue were empty.
