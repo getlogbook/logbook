@@ -37,16 +37,18 @@ def test_basic_compat(request, set_root_logger_level):
     logger = logging.getLogger(name)
 
     with logbook.TestHandler(bubble=True) as handler:
-        with capturing_stderr_context() as captured:
-            with redirected_logging(set_root_logger_level):
-                logger.debug("This is from the old system")
-                logger.info("This is from the old system")
-                logger.warning("This is from the old %s", "system")
-                logger.error("This is from the old system")
-                logger.critical("This is from the old system")
-                logger.error(
-                    "This is a %(what)s %(where)s", {"what": "mapping", "where": "test"}
-                )
+        with (
+            capturing_stderr_context() as captured,
+            redirected_logging(set_root_logger_level),
+        ):
+            logger.debug("This is from the old system")
+            logger.info("This is from the old system")
+            logger.warning("This is from the old %s", "system")
+            logger.error("This is from the old system")
+            logger.critical("This is from the old system")
+            logger.error(
+                "This is a %(what)s %(where)s", {"what": "mapping", "where": "test"}
+            )
         assert (
             "WARNING: %s: This is from the old system" % name  # noqa: UP031
         ) in captured.getvalue()
@@ -91,11 +93,10 @@ test_warning_redirections_i = count()
 def test_warning_redirections():
     from logbook.compat import redirected_warnings
 
-    with logbook.TestHandler() as handler:
-        with redirected_warnings():
-            warnings.warn(  # noqa: B028
-                RuntimeWarning(f"Testing {next(test_warning_redirections_i)}")
-            )
+    with logbook.TestHandler() as handler, redirected_warnings():
+        warnings.warn(  # noqa: B028
+            RuntimeWarning(f"Testing {next(test_warning_redirections_i)}")
+        )
 
     assert len(handler.formatted_records) == 1
     assert handler.formatted_records[0].startswith("[WARNING] RuntimeWarning: Testing")
@@ -210,7 +211,7 @@ def test_redirect_preserves_stdlib_caller(stacklevel):
 
 
 def test_redirect_buffered_records_keep_their_own_caller():
-    logger = logging.Logger("buffered")
+    logger = logging.Logger("buffered")  # noqa: LOG001
     redirect = logbook.compat.RedirectLoggingHandler()
     logger.addHandler(logging.handlers.MemoryHandler(2, target=redirect))
 

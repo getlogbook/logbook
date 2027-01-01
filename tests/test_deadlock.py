@@ -142,9 +142,8 @@ def test_interrupted_emit_drops_held_records():
             super().emit(record)
 
     handler = InterruptedHandler()
-    with handler.applicationbound():
-        with pytest.raises(KeyboardInterrupt):
-            logbook.Logger("app").warning("one")
+    with handler.applicationbound(), pytest.raises(KeyboardInterrupt):
+        logbook.Logger("app").warning("one")
     assert handler.records == []
 
 
@@ -159,9 +158,12 @@ def test_record_logged_during_failed_emit_is_emitted():
             super().emit(record)
 
     handler = FailingHandler()
-    with handler.applicationbound(), logbook.Flags(errors="raise"):
-        with pytest.raises(OSError):
-            logbook.Logger("app").warning("one")
+    with (
+        handler.applicationbound(),
+        logbook.Flags(errors="raise"),
+        pytest.raises(OSError),
+    ):
+        logbook.Logger("app").warning("one")
     assert [record.message for record in handler.records] == ["retrying one"]
 
 

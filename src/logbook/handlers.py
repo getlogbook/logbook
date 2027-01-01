@@ -161,7 +161,7 @@ class _HandlerType(type):
             def _magic_del(self):
                 try:
                     self.close()
-                except Exception:
+                except Exception:  # noqa: BLE001, S110
                     # del is also invoked when init fails, so we better just
                     # ignore any exception that might be raised here
                     pass
@@ -277,7 +277,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         held = holding[key] = []
         try:
             self.emit(record)
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.handle_error(record, sys.exc_info())
         except BaseException:
             # Let interrupts stop the handler instead of emitting held records.
@@ -302,7 +302,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         held = holding[key] = []
         try:
             self.emit_batch(records, reason)
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.handle_error(records[-1], sys.exc_info())
         except BaseException:
             held.clear()
@@ -317,7 +317,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         # handlers return, before the held record is emitted.
         try:
             record.pull_information()
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.handle_error(record, sys.exc_info())
         else:
             held.append(record)
@@ -330,7 +330,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
             for record in held:
                 try:
                     self.emit(record)
-                except Exception:
+                except Exception:  # noqa: BLE001
                     self.handle_error(record, sys.exc_info())
         finally:
             dropping.remove(key)
@@ -447,7 +447,7 @@ class Handler(ContextObject, metaclass=_HandlerType):
         behaviour = Flags.get_flag("errors", "print")
         if behaviour == "raise":
             if reraise_active:
-                raise
+                raise  # noqa: PLE0704
             raise exc_info[1]
         elif behaviour == "print" and sys.stderr:
             try:
@@ -741,7 +741,6 @@ class StreamHandler(Handler, StringFormatterHandlerMixin):
         """this method should be overriden in sub-classes to ensure that the
         inner stream is open
         """
-        pass
 
     def close(self):
         """The default stream handler implementation is not to close
@@ -817,7 +816,9 @@ class FileHandler(StreamHandler):
     def _open(self, mode=None):
         if mode is None:
             mode = self._mode
-        self.stream = open(self._filename, mode, encoding=self.encoding)
+        self.stream = open(  # noqa: SIM115
+            self._filename, mode, encoding=self.encoding
+        )
         self._closed = False
 
     def write(self, item):
@@ -887,7 +888,7 @@ class GZIPCompressionHandler(FileHandler):
     def _open(self, mode=None):
         if mode is None:
             mode = self._mode
-        self.stream = gzip.open(
+        self.stream = gzip.open(  # noqa: SIM115
             self._filename, mode, compresslevel=self._compression_quality
         )
         self._closed = False
@@ -942,7 +943,7 @@ class BrotliCompressionHandler(FileHandler):
                     "BrotliCompressionHandler."
                 )
 
-        max_window_size = int(math.log(compression_window_size, 2))
+        max_window_size = int(math.log2(compression_window_size))
         self._compressor = brotli.Compressor(
             quality=compression_quality, lgwin=max_window_size
         )
@@ -950,7 +951,7 @@ class BrotliCompressionHandler(FileHandler):
     def _open(self, mode=None):
         if mode is None:
             mode = self._mode
-        self.stream = open(self._filename, mode)
+        self.stream = open(self._filename, mode)  # noqa: SIM115
         self._closed = False
 
     def write(self, item):
@@ -965,10 +966,9 @@ class BrotliCompressionHandler(FileHandler):
         return False
 
     def flush(self):
-        if self._compressor is not None:
-            if ret := self._compressor.flush():
-                self.ensure_stream_is_open()
-                self.stream.write(ret)
+        if self._compressor is not None and (ret := self._compressor.flush()):
+            self.ensure_stream_is_open()
+            self.stream.write(ret)
         super().flush()
 
     def close(self):
@@ -1198,7 +1198,7 @@ def _timed_rollover_regex(rollover_format, date_format, basename, ext):
     ``None`` for a `rollover_format` or `date_format` it cannot match.
     """
     timestamp = ""
-    for directive, literal in re.findall(r"%(.)|(.)", date_format, re.S):
+    for directive, literal in re.findall(r"%(.)|(.)", date_format, re.DOTALL):
         if literal:
             timestamp += re.escape(literal)
         elif directive in _TIMESTAMP_NAME_SAMPLES:
@@ -1554,9 +1554,7 @@ class TestHandler(Handler, StringFormatterHandlerMixin):
             """Matches both compiled regular expressions and strings"""
             if isinstance(needle, REGTYPE) and needle.search(haystack):
                 return True
-            if needle == haystack:
-                return True
-            return False
+            return needle == haystack
 
         for record in self.records:
             if level is not None and record.level != level:
@@ -1867,7 +1865,7 @@ class MailHandler(Handler, StringFormatterHandlerMixin, LimitingHandlerMixin):
                     credentials_kwargs = self.credentials
                 else:
                     credentials_args = self.credentials
-                    credentials_kwargs = dict()
+                    credentials_kwargs = {}
 
                 con.login(*credentials_args, **credentials_kwargs)
         except BaseException:
@@ -1883,7 +1881,7 @@ class MailHandler(Handler, StringFormatterHandlerMixin, LimitingHandlerMixin):
         try:
             if con is not None:
                 con.quit()
-        except Exception:
+        except OSError:
             pass
 
     def deliver(self, msg, recipients):

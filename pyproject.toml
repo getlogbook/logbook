@@ -141,15 +141,17 @@ tests = [
 ]
 
 [tool.ruff.lint]
-select = [
-    "E4", "E7", "E9", "F", # ruff defaults
-    "I", # isort
-    "UP", # pyupgrade
+extend-select = [
+    "RUF", # ruff
+    "TC006", # flake8-type-checking
     "B0", # flake8-bugbear
-    "RUF", # ruff-specific
     "TID255", # lazy imports resolved at import time
 ]
 ignore = [
+    # Logbook formats messages with str.format, not %-style
+    "PLE1205",
+    "PLE1206",
+    "PT031", # makes tests harder to read by moving code out of pytest.warns blocks
     "RUF012", # maybe once we have more type annotations
 ]
 

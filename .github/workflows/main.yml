@@ -82,7 +82,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # rust-cache's key covers Rust and the job, but not which Python.
-          key: "${{ matrix.python-version }}-${{ matrix.arch }}"
+          key: "${{ matrix.python-version }}"
       - run: rustup component add llvm-tools-preview
       - name: "Install dependencies"
         run: |
@@ -202,7 +202,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # rust-cache's key covers Rust and the job, but not which Python.
-          key: "${{ matrix.python-version }}-${{ matrix.arch }}"
+          key: "${{ matrix.python-version }}"
       - run: rustup component add llvm-tools-preview
       - name: "Install dependencies"
         run: |
@@ -239,7 +239,12 @@ jobs:
           enable-cache: true
           prune-cache: true
           cache-suffix: "lint"
-      - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
+      - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
+        with:
+          prek-version: latest-known
+        env:
+          # Without a token, zizmor silently skips the checks that need GitHub.
+          GH_TOKEN: ${{ github.token }}
       - name: check-sdist
         run: |
           uv sync --only-group check-sdist
@@ -286,7 +291,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # rust-cache's key covers Rust and the job, but not which Python.
-          key: "${{ matrix.python-version }}-${{ matrix.arch }}"
+          key: "${{ matrix.python-version }}"
       - run: rustup component add llvm-tools-preview
       - name: "Install dependencies"
         run: |

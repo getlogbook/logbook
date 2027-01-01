@@ -88,7 +88,7 @@ if os.name == "nt":
             finally:
                 _CloseHandle(ta)
 
-    except Exception:
+    except (ImportError, AttributeError, OSError):
 
         def _rename(src, dst):
             return False
@@ -112,7 +112,7 @@ if os.name == "nt":
             os.rename(src, dst)
             try:
                 os.unlink(old)
-            except Exception:
+            except OSError:
                 pass
 
 else:

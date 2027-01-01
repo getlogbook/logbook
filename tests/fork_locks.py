@@ -19,7 +19,7 @@ def fork(child):
     if pid == 0:
         try:
             child()
-        except BaseException:
+        except BaseException:  # noqa: BLE001
             traceback.print_exc()
             sys.stderr.flush()
             os._exit(1)

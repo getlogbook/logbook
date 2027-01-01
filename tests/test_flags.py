@@ -11,36 +11,35 @@ from .utils import capturing_stderr_context
 
 def test_error_flag(logger):
     with capturing_stderr_context() as captured:
-        with logbook.Flags(errors="print"):
-            with logbook.Flags(errors="silent"):
-                logger.warning("Foo {42}", "aha")
+        with logbook.Flags(errors="print"), logbook.Flags(errors="silent"):
+            logger.warning("Foo {42}", "aha")
         assert captured.getvalue() == ""
 
-        with logbook.Flags(errors="silent"):
-            with logbook.Flags(errors="print"):
-                logger.warning("Foo {42}", "aha")
+        with logbook.Flags(errors="silent"), logbook.Flags(errors="print"):
+            logger.warning("Foo {42}", "aha")
         assert captured.getvalue() != ""
 
-        with pytest.raises(Exception) as caught:
-            with logbook.Flags(errors="raise"):
-                logger.warning("Foo {42}", "aha")
+        with pytest.raises(Exception) as caught, logbook.Flags(errors="raise"):
+            logger.warning("Foo {42}", "aha")
         assert "Could not format message with provided arguments" in str(caught.value)
 
 
 def test_disable_introspection(logger):
-    with logbook.Flags(introspection=False):
-        with logbook.TestHandler() as h:
-            logger.warning("Testing")
-            assert h.records[0].frame is None
-            assert h.records[0].calling_frame is None
-            assert h.records[0].module is None
+    with logbook.Flags(introspection=False), logbook.TestHandler() as h:
+        logger.warning("Testing")
+        assert h.records[0].frame is None
+        assert h.records[0].calling_frame is None
+        assert h.records[0].module is None
 
 
 def test_file_error_flag_raise(tmp_path, logger, capsys):
     filename = tmp_path / "missing" / "output.log"
-    with logbook.FileHandler(filename, delay=True), logbook.Flags(errors="raise"):
-        with pytest.raises(FileNotFoundError) as caught:
-            logger.warning("Cannot open the log file")
+    with (
+        logbook.FileHandler(filename, delay=True),
+        logbook.Flags(errors="raise"),
+        pytest.raises(FileNotFoundError) as caught,
+    ):
+        logger.warning("Cannot open the log file")
 
     assert caught.value.filename == str(filename)
     assert capsys.readouterr().err == ""

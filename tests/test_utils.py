@@ -47,9 +47,11 @@ def test_logged_if_slow_logger():
 
 @pytest.mark.flaky(reruns=5)
 def test_logged_if_slow_level(test_handler):
-    with test_handler.applicationbound():
-        with logged_if_slow("checking...", threshold=_THRESHOLD, level=logbook.WARNING):
-            sleep(2 * _THRESHOLD)
+    with (
+        test_handler.applicationbound(),
+        logged_if_slow("checking...", threshold=_THRESHOLD, level=logbook.WARNING),
+    ):
+        sleep(2 * _THRESHOLD)
 
     assert test_handler.records[0].level == logbook.WARNING
 
@@ -67,9 +69,8 @@ def test_logged_if_slow_context_bound(test_handler, slow_timer):
     entered, although the timer calls back from another thread."""
     factory, _ = slow_timer
     notifier = logged_if_slow("checking...")
-    with test_handler:
-        with notifier:
-            callback = factory.call_args.args[1]
+    with test_handler, notifier:
+        callback = factory.call_args.args[1]
     callback()
     [record] = test_handler.records
     assert record.message == "checking..."
@@ -230,7 +231,7 @@ def test_deprecations_different_files(capture):
     for filename in ("first.py", "second.py"):
         code = compile("def f():\n    deprecated_func(1, 2)\n", filename, "exec")
         namespace = {"deprecated_func": deprecated_func}
-        exec(code, namespace)
+        exec(code, namespace)  # noqa: S102
         namespace["f"]()
 
     assert len(capture.records) == 2
@@ -283,7 +284,6 @@ def test_name_doc():
     @deprecated
     def some_func():
         """docstring here"""
-        pass
 
     assert some_func.__name__ == "some_func"
     assert "docstring here" in some_func.__doc__
@@ -293,7 +293,6 @@ def test_doc_update():
     @deprecated("some_message")
     def some_func():
         """docstring here"""
-        pass
 
     some_func.__doc__ = "new_docstring"
 

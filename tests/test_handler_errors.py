@@ -14,16 +14,22 @@ if __file_without_pyc__.endswith(".pyc"):
 
 
 def test_handler_error_without_stderr(logger):
-    with logbook.StderrHandler(), logbook.Flags(errors="print"):
-        with redirect_stderr(None):
-            logger.warning("unavailable stderr")
+    with (
+        logbook.StderrHandler(),
+        logbook.Flags(errors="print"),
+        redirect_stderr(None),
+    ):
+        logger.warning("unavailable stderr")
 
 
 def test_handler_error_without_stderr_under_raise(logger):
-    with logbook.StderrHandler(), logbook.Flags(errors="raise"):
-        with redirect_stderr(None):
-            with pytest.raises(AttributeError):
-                logger.warning("unavailable stderr")
+    with (
+        logbook.StderrHandler(),
+        logbook.Flags(errors="raise"),
+        redirect_stderr(None),
+        pytest.raises(AttributeError),
+    ):
+        logger.warning("unavailable stderr")
 
 
 def test_handler_error_with_closed_stderr(tmp_path, logger):
@@ -31,10 +37,13 @@ def test_handler_error_with_closed_stderr(tmp_path, logger):
     # to the caller, which is what CPython does too.
     with (tmp_path / "stderr.log").open("w") as stream:
         pass
-    with logbook.StderrHandler(), logbook.Flags(errors="print"):
-        with redirect_stderr(stream):
-            with pytest.raises(ValueError):
-                logger.warning("unavailable stderr")
+    with (
+        logbook.StderrHandler(),
+        logbook.Flags(errors="print"),
+        redirect_stderr(stream),
+        pytest.raises(ValueError),
+    ):
+        logger.warning("unavailable stderr")
 
 
 def test_handler_exception(activation_strategy, logger):
@@ -42,9 +51,11 @@ def test_handler_exception(activation_strategy, logger):
         def emit(self, record):
             raise RuntimeError("something bad happened")
 
-    with capturing_stderr_context() as stderr:
-        with activation_strategy(ErroringHandler()):
-            logger.warning("I warn you.")
+    with (
+        capturing_stderr_context() as stderr,
+        activation_strategy(ErroringHandler()),
+    ):
+        logger.warning("I warn you.")
     assert "something bad happened" in stderr.getvalue()
     assert "I warn you" not in stderr.getvalue()
 
@@ -68,7 +79,7 @@ def test_formatting_exception():
         "Could not format message with provided arguments: Invalid "
         "(?:format specifier)|(?:conversion specification)|(?:format spec)",
         errormsg,
-        re.M | re.S,
+        re.MULTILINE | re.DOTALL,
     )
     assert "msg='Hello {foo:invalid}'" in errormsg
     assert "args=()" in errormsg
@@ -76,7 +87,7 @@ def test_formatting_exception():
     assert re.search(
         r"Happened in file .*%s, line \d+" % re.escape(__file_without_pyc__),  # noqa: UP031
         errormsg,
-        re.M | re.S,
+        re.MULTILINE | re.DOTALL,
     )
 
 
@@ -85,9 +96,12 @@ def test_handle_error_reraises_the_active_exception_untouched(logger, recwarn):
         def emit(self, record):
             raise OSError(5, "sink down")
 
-    with ErroringHandler(bubble=False), logbook.Flags(errors="raise"):
-        with pytest.raises(OSError) as caught:
-            logger.warning("I warn you.")
+    with (
+        ErroringHandler(bubble=False),
+        logbook.Flags(errors="raise"),
+        pytest.raises(OSError) as caught,
+    ):
+        logger.warning("I warn you.")
 
     frames = []
     tb = caught.value.__traceback__
@@ -109,9 +123,11 @@ def test_handle_error_with_a_stale_exc_info_is_deprecated():
     except OSError:
         stale = sys.exc_info()
 
-    with logbook.Flags(errors="silent"):
-        with pytest.deprecated_call(match="not the active exception"):
-            handler.handle_error(record, stale)
+    with (
+        logbook.Flags(errors="silent"),
+        pytest.deprecated_call(match="not the active exception"),
+    ):
+        handler.handle_error(record, stale)
 
 
 def test_handle_error_stale_exc_info_wins_over_the_active_exception(logger):
@@ -127,8 +143,11 @@ def test_handle_error_stale_exc_info_wins_over_the_active_exception(logger):
                 with pytest.deprecated_call():
                     self.handle_error(record, original)
 
-    with RetryingHandler(bubble=False), logbook.Flags(errors="raise"):
-        with pytest.raises(OSError) as caught:
-            logger.warning("I warn you.")
+    with (
+        RetryingHandler(bubble=False),
+        logbook.Flags(errors="raise"),
+        pytest.raises(OSError) as caught,
+    ):
+        logger.warning("I warn you.")
 
     assert caught.value.errno == 28

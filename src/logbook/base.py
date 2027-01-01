@@ -745,7 +745,7 @@ class LogRecord:
                 msg = self.msg.decode("utf-8", "replace")
                 return self._format_message(msg, *self.args, **self.kwargs)
 
-        except Exception:
+        except Exception:  # noqa: BLE001
             # this obviously will not give a proper error message if the
             # information was not pulled and the log record no longer has
             # access to the frame.  But there is not much we can do about
@@ -855,7 +855,7 @@ class LogRecord:
         if mp is not None:  # pragma: no cover
             try:
                 return mp.current_process().name
-            except Exception:
+            except Exception:  # noqa: BLE001, S110
                 pass
 
     @cached_property
@@ -886,7 +886,7 @@ class LogRecord:
             val = self.exc_info[1]
             try:
                 return str(val)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 return "<exception str() failed>"
 
     @property
@@ -1335,4 +1335,4 @@ def dispatch_record(record):
 
 
 # at that point we are safe to import handler
-from logbook.handlers import Handler  # isort:skip  # noqa: E402
+from logbook.handlers import Handler  # isort:skip

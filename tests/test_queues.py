@@ -575,7 +575,21 @@ def test_message_queue_subscriber_recv_timeout():
 
     subscriber = object.__new__(MessageQueueSubscriber)
     subscriber.queue = Queue()
+    assert subscriber.recv(0) is None
     assert subscriber.recv(0.01) is None
+
+
+@require_module("kombu")
+def test_message_queue_subscriber_recv_nonblocking_error(monkeypatch):
+    from logbook.queues import MessageQueueSubscriber
+
+    def lose_connection(*args, **kwargs):
+        raise ConnectionResetError("broker went away")
+
+    subscriber = MessageQueueSubscriber("memory://")
+    monkeypatch.setattr(subscriber.queue, "get", lose_connection)
+    with pytest.raises(ConnectionResetError):
+        subscriber.recv(0)
 
 
 @require_module("kombu")
@@ -629,9 +643,8 @@ def test_redis_handler():
     null_handler = logbook.NullHandler()
 
     # Check default values
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS)
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS)
 
     key, message = r.blpop(KEY)
     # Are all the fields in the record?
@@ -645,9 +658,8 @@ def test_redis_handler():
     KEY = f"test_another_key-{os.getpid()}"
     redis_handler.key = KEY
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS)
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS)
 
     key, message = r.blpop(KEY)
     assert key == KEY
@@ -665,9 +677,8 @@ def test_redis_handler():
         bubble=True,
     )
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS)
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS)
 
     key, message = r.blpop(KEY)
     for field in FIELDS:
@@ -677,9 +688,8 @@ def test_redis_handler():
     # And finally, check that fields are correctly added if appended to the
     # log message
     FIELDS.append("more_info")
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info(LETTERS, more_info="This works")
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info(LETTERS, more_info="This works")
 
     key, message = r.blpop(KEY)
     for field in FIELDS:
@@ -710,10 +720,9 @@ def test_redis_handler_lpush():
         bubble=True,
     )
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info("old item")
-            logbook.info("new item")
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info("old item")
+        logbook.info("new item")
 
     time.sleep(1.5)
 
@@ -747,10 +756,9 @@ def test_redis_handler_rpush():
         bubble=True,
     )
 
-    with null_handler.applicationbound():
-        with redis_handler:
-            logbook.info("old item")
-            logbook.info("new item")
+    with null_handler.applicationbound(), redis_handler:
+        logbook.info("old item")
+        logbook.info("new item")
 
     time.sleep(1.5)
 

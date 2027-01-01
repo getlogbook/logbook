@@ -27,17 +27,21 @@ def test_default_format_bad_encoding(logger):
 
 def test_custom_unicode_format_unicode(logger):
     format_string = "[{record.level_name}] {record.channel}: {record.message}"
-    with capturing_stderr_context() as stream:
-        with logbook.StderrHandler(format_string=format_string):
-            logger.warning("\u2603")
+    with (
+        capturing_stderr_context() as stream,
+        logbook.StderrHandler(format_string=format_string),
+    ):
+        logger.warning("\u2603")
     assert "[WARNING] testlogger: \u2603" in stream.getvalue()
 
 
 def test_custom_string_format_unicode(logger):
     format_string = "[{record.level_name}] {record.channel}: {record.message}"
-    with capturing_stderr_context() as stream:
-        with logbook.StderrHandler(format_string=format_string):
-            logger.warning("\u2603")
+    with (
+        capturing_stderr_context() as stream,
+        logbook.StderrHandler(format_string=format_string),
+    ):
+        logger.warning("\u2603")
     assert "[WARNING] testlogger: \u2603" in stream.getvalue()
 
 

@@ -5,10 +5,12 @@ from .utils import capturing_stderr_context
 
 def test_null_handler(activation_strategy, logger):
     with capturing_stderr_context() as captured:
-        with activation_strategy(logbook.NullHandler()):
-            with activation_strategy(logbook.TestHandler(level="ERROR")) as handler:
-                logger.error("An error")
-                logger.warning("A warning")
+        with (
+            activation_strategy(logbook.NullHandler()),
+            activation_strategy(logbook.TestHandler(level="ERROR")) as handler,
+        ):
+            logger.error("An error")
+            logger.warning("A warning")
         assert captured.getvalue() == ""
         assert not handler.has_warning("A warning")
         assert handler.has_error("An error")
@@ -43,10 +45,9 @@ def test_null_handler_filtering(activation_strategy):
 
     inner.filter = lambda record, handler: record.dispatcher is logger1
 
-    with activation_strategy(outer):
-        with activation_strategy(inner):
-            logger1.warning("1")
-            logger2.warning("2")
+    with activation_strategy(outer), activation_strategy(inner):
+        logger1.warning("1")
+        logger2.warning("2")
 
     assert outer.has_warning("2", channel="2")
     assert not outer.has_warning("1", channel="1")
