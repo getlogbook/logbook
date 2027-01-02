@@ -30,6 +30,9 @@ format strings.
 
 .. autofunction:: lookup_level
 
+.. autoclass:: LogLevel
+   :members: parse
+
 .. data:: CRITICAL
           ERROR
           WARNING

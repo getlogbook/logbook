@@ -1,0 +1,1 @@
+Use :class:`~logbook.LogLevel` for named levels and :meth:`~logbook.LogLevel.parse` to read a level name regardless of case or surrounding whitespace.

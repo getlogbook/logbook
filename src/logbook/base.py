@@ -15,6 +15,7 @@ import traceback
 import warnings
 from collections import defaultdict
 from datetime import datetime, timezone
+from enum import Enum
 from itertools import chain
 from weakref import ref as weakref
 
@@ -202,6 +203,26 @@ _level_names = {
 }
 _reverse_level_names = {v: k for (k, v) in _level_names.items()}
 _missing = object()
+
+
+class LogLevel(str, Enum):
+    """Level names accepted by loggers and handlers."""
+
+    critical = _level_names[CRITICAL]
+    error = _level_names[ERROR]
+    warning = _level_names[WARNING]
+    notice = _level_names[NOTICE]
+    info = _level_names[INFO]
+    debug = _level_names[DEBUG]
+    trace = _level_names[TRACE]
+    notset = _level_names[NOTSET]
+
+    __str__ = str.__str__
+
+    @classmethod
+    def parse(cls, text: str) -> "LogLevel":
+        """Look up a level name ignoring case and surrounding whitespace."""
+        return cls(text.strip().upper())
 
 
 def level_name_property():
