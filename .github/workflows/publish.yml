@@ -69,12 +69,6 @@ jobs:
           - windows-11-arm
           - macos-15
 
-    env:
-      CIBW_BUILD_FRONTEND: "uv; args: --build-constraint=.github/requirements/build-requirements.txt --require-hashes"
-      CIBW_BEFORE_ALL_LINUX: "curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y"
-      CIBW_ENVIRONMENT_LINUX: 'PATH="$PATH:$HOME/.cargo/bin"'
-      CIBW_BEFORE_ALL_MACOS: "rustup target add x86_64-apple-darwin"
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +77,9 @@ jobs:
         with:
           version: latest-known
           enable-cache: false
+      - name: Add the Rust target for Intel Macs
+        if: runner.os == 'macOS'
+        run: rustup target add x86_64-apple-darwin
       - name: Build wheels
         uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

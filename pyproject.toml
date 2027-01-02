@@ -158,6 +158,9 @@ ignore = [
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["logbook._fallback.FrozenSequence"]
 
+[tool.cibuildwheel]
+build-frontend = { name = "uv", args = ["--build-constraint=.github/requirements/build-requirements.txt", "--require-hashes"] }
+
 [tool.cibuildwheel.macos]
 archs = ["x86_64", "arm64"]
 
@@ -167,6 +170,8 @@ environment.MACOSX_DEPLOYMENT_TARGET = "10.12"
 
 [tool.cibuildwheel.linux]
 manylinux-x86_64-image = "manylinux2014"
+before-all = "curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y"
+environment = { PATH = "$PATH:$HOME/.cargo/bin" }
 
 [tool.uv]
 cache-keys = [
