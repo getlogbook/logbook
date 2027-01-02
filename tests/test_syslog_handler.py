@@ -129,6 +129,27 @@ class FakeStream:
         self.closed = True
 
 
+def test_syslog_udp_uses_resolved_destination(monkeypatch):
+    destinations = []
+
+    class Datagram(FakeStream):
+        def sendto(self, data, flags, address):
+            destinations.append(address)
+
+    destination = ("fe80::1", 514, 0, 3)
+    resolved = [(socket.AF_INET6, socket.SOCK_DGRAM, 0, "", destination)]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args: resolved)
+    monkeypatch.setattr(socket, "socket", Datagram)
+    handler = logbook.SyslogHandler(address=("logs.example", 514))
+    with closing(handler):
+        handler.send_to_socket(b"first")
+        handler.close()
+        destination2 = ("fe80::2", 514, 0, 5)
+        resolved[:] = [(socket.AF_INET6, socket.SOCK_DGRAM, 0, "", destination2)]
+        handler.send_to_socket(b"second")
+    assert destinations == [destination, destination2]
+
+
 @pytest.mark.parametrize("unix", [False, True])
 def test_syslog_stream_retry_sends_whole_record(monkeypatch, unix):
     if unix and not UNIX_SOCKET_AVAILABLE:

@@ -2131,6 +2131,10 @@ class SyslogHandler(Handler, StringFormatterHandlerMixin):
                 self.socket = sock
                 if socktype == socket.SOCK_STREAM:
                     self.address = sock.getsockname()
+                else:
+                    # Keep the resolved endpoint, including the IPv6 scope ID.
+                    # Reopening the socket resolves remote_address again.
+                    self.address = sockaddr
                 return
         raise error
 
